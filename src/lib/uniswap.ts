@@ -122,8 +122,24 @@ export async function listPools(tokenIn: string, tokenOut: string): Promise<Pool
     console.log(`📊 Found ${data.pools?.length || 0} pools`)
     
     const pools = data.pools || []
-    setCache(cacheKey, pools) // Cache the result
-    return pools
+    
+    // Filter out pools with extremely low liquidity (unusable for limit orders)
+    const MIN_LIQUIDITY_USD = 1 // Minimum $1 liquidity
+    const usablePools = pools.filter((pool: any) => {
+      const liquidityUsd = parseFloat(pool.totalLiquidityUsd || '0')
+      const isUsable = liquidityUsd >= MIN_LIQUIDITY_USD
+      
+      if (!isUsable) {
+        console.log(`🚫 Filtered out unusable pool: fee ${pool.fee}, liquidity $${liquidityUsd}`)
+      }
+      
+      return isUsable
+    })
+    
+    console.log(`✅ Usable pools: ${usablePools.length}/${pools.length}`)
+    
+    setCache(cacheKey, usablePools) // Cache the filtered result
+    return usablePools
   } catch (error) {
     console.error('❌ Error listing pools:', error)
     return []
